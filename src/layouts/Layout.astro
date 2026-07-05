@@ -2,20 +2,34 @@
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import { company } from '../data/products';
+import { getBcvRate, formatRateDate } from '../lib/bcv';
 
 interface Props {
 	title?: string;
 	pageTitle?: string;
 	subtitle?: string;
 	showHeaderSubtitle?: boolean;
+	showMarquee?: boolean;
 }
 
 const {
 	title = `${company.name} — Paper Lab`,
 	pageTitle,
-	subtitle = `Ref: ${company.tagline} / Est. ${company.established}`,
-	showHeaderSubtitle = true,
+	showMarquee = true,
 } = Astro.props;
+
+const bcv = await getBcvRate();
+const rateDate = formatRateDate(bcv.updatedAt);
+
+const marqueeItems = [
+	'Paper Lab',
+	'Est. 2025',
+	'Sublimación',
+	'DTF & Bobinas',
+	'Insumos premium',
+	`BCV ${bcv.rate.toFixed(2)} Bs/USD`,
+	'Studio8',
+];
 ---
 
 <!doctype html>
@@ -29,35 +43,294 @@ const {
 		<meta name="description" content="Studio8 — Papelería e insumos de impresión de alta calidad." />
 		<title>{pageTitle ?? title}</title>
 	</head>
-	<body>
-		<Header title={company.name} subtitle={showHeaderSubtitle ? subtitle : undefined} />
-		<main class="container main-content">
+	<body data-bcv-rate={bcv.rate} data-bcv-source={bcv.source}>
+		<div class="rate-banner" role="status" aria-live="polite">
+			<div class="container rate-banner-inner">
+				<span class="rate-dot" aria-hidden="true"></span>
+				<span class="rate-label">Tasa BCV</span>
+				<span class="rate-value" data-bcv-display>Bs {bcv.rate.toFixed(2)} / USD</span>
+				{rateDate && <span class="rate-date">— {rateDate}</span>}
+				{bcv.source === 'fallback' && <span class="rate-flag">· caché local</span>}
+			</div>
+		</div>
+
+		<Header title={company.name} />
+
+		<main class="main-content">
 			<slot />
 		</main>
+
+		{showMarquee && (
+			<section class="marquee" aria-hidden="true">
+				<div class="marquee-track">
+					{[...marqueeItems, ...marqueeItems].map((item) => (
+						<span class="marquee-item">{item}</span>
+					))}
+				</div>
+			</section>
+		)}
+
 		<footer class="site-footer">
-			<div class="container">
-				<hr class="divider" />
-				<p class="bullet-line footer-note">{company.note}</p>
-				<p class="bullet-line footer-note">{company.footer}</p>
+			<div class="container footer-grid">
+				<div class="footer-brand reveal">
+					<p class="section-index">◇ Studio8 — Paper Lab</p>
+					<p class="display-md footer-tagline">
+						Insumos de<br />impresión premium.
+					</p>
+				</div>
+
+				<div class="footer-col reveal" style="--reveal-delay: 0.1s">
+					<p class="meta-text footer-heading">Navegación</p>
+					<ul class="footer-list">
+						<li><a href="/" class="link-under">Inicio</a></li>
+						<li><a href="/productos" class="link-under">Catálogo</a></li>
+						<li>
+							<a
+								href={company.mercadolibre}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="link-under"
+							>MercadoLibre</a>
+						</li>
+					</ul>
+				</div>
+
+				<div class="footer-col reveal" style="--reveal-delay: 0.2s">
+					<p class="meta-text footer-heading">Contacto</p>
+					<ul class="footer-list">
+						<li>
+							<a
+								href={`https://wa.me/${company.whatsapp}?text=${encodeURIComponent(company.whatsappMessage)}`}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="link-under"
+							>WhatsApp / +{company.whatsapp}</a>
+						</li>
+						<li class="footer-note">{company.note}</li>
+					</ul>
+				</div>
+			</div>
+
+			<div class="container footer-bottom">
+				<hr class="hairline" />
+				<div class="footer-bottom-row">
+					<p class="meta-text">© {new Date().getFullYear()} — {company.footer}</p>
+					<p class="meta-text">
+						Tasa referencial BCV — {rateDate || 'consulta directa'}
+					</p>
+				</div>
 			</div>
 		</footer>
+
+		<script>
+			const io = new IntersectionObserver(
+				(entries) => {
+					for (const entry of entries) {
+						if (entry.isIntersecting) {
+							entry.target.classList.add('is-visible');
+							io.unobserve(entry.target);
+						}
+					}
+				},
+				{ threshold: 0.12, rootMargin: '0px 0px -8% 0px' },
+			);
+			document.querySelectorAll('.reveal, .reveal-clip').forEach((el) => io.observe(el));
+
+			const rateAttr = document.body.getAttribute('data-bcv-rate');
+			const rate = rateAttr ? parseFloat(rateAttr) : 0;
+
+			function formatVes(usd: number, r: number) {
+				return `Bs ${(usd * r).toLocaleString('es-VE', {
+					minimumFractionDigits: 2,
+					maximumFractionDigits: 2,
+				})}`;
+			}
+
+			function paintPrices(r: number) {
+				document.querySelectorAll<HTMLElement>('[data-usd]').forEach((el) => {
+					const usd = parseFloat(el.dataset.usd || '');
+					const target = el.querySelector<HTMLElement>('[data-ves]');
+					if (target && !Number.isNaN(usd)) target.textContent = formatVes(usd, r);
+				});
+			}
+
+			if (rate > 0) paintPrices(rate);
+
+			async function refreshRate() {
+				try {
+					const cachedRaw = localStorage.getItem('studio8:bcv');
+					if (cachedRaw) {
+						const cached = JSON.parse(cachedRaw) as { rate: number; ts: number };
+						if (Date.now() - cached.ts < 30 * 60 * 1000 && cached.rate > 0) {
+							paintPrices(cached.rate);
+							updateBanner(cached.rate);
+							return;
+						}
+					}
+					const res = await fetch('https://ve.dolarapi.com/v1/dolares/oficial');
+					if (!res.ok) return;
+					const json = await res.json();
+					const fresh = json.promedio ?? json.venta ?? json.compra;
+					if (typeof fresh === 'number' && fresh > 0) {
+						localStorage.setItem(
+							'studio8:bcv',
+							JSON.stringify({ rate: fresh, ts: Date.now() }),
+						);
+						paintPrices(fresh);
+						updateBanner(fresh);
+					}
+				} catch {
+					/* keep SSR value */
+				}
+			}
+
+			function updateBanner(r: number) {
+				const el = document.querySelector<HTMLElement>('[data-bcv-display]');
+				if (el) el.textContent = `Bs ${r.toFixed(2)} / USD`;
+			}
+
+			refreshRate();
+
+			// Expose for pages that render prices dynamically
+			(window as any).__studio8 = {
+				getRate: () => {
+					const r = parseFloat(document.body.getAttribute('data-bcv-rate') || '');
+					return Number.isFinite(r) ? r : 0;
+				},
+				formatVes,
+			};
+		</script>
+
+		<style>
+			.main-content {
+				min-height: 60vh;
+			}
+
+			.rate-banner {
+				background: var(--color-text);
+				color: var(--color-bg);
+				font-size: 0.68rem;
+				letter-spacing: 0.22em;
+				text-transform: uppercase;
+			}
+
+			.rate-banner-inner {
+				display: flex;
+				align-items: center;
+				gap: 0.85rem;
+				padding-top: 0.55rem;
+				padding-bottom: 0.55rem;
+				flex-wrap: wrap;
+			}
+
+			.rate-dot {
+				width: 7px;
+				height: 7px;
+				border-radius: 50%;
+				background: #77e08b;
+				box-shadow: 0 0 0 3px rgba(119, 224, 139, 0.18);
+				animation: rate-pulse 2.2s ease-in-out infinite;
+			}
+
+			@keyframes rate-pulse {
+				0%,
+				100% {
+					opacity: 1;
+				}
+				50% {
+					opacity: 0.35;
+				}
+			}
+
+			.rate-label {
+				opacity: 0.7;
+			}
+
+			.rate-value {
+				font-variant-numeric: tabular-nums;
+			}
+
+			.rate-date,
+			.rate-flag {
+				opacity: 0.55;
+			}
+
+			.site-footer {
+				padding: 5rem 0 2rem;
+				border-top: 1px solid var(--color-hairline);
+				margin-top: 5rem;
+			}
+
+			.footer-grid {
+				display: grid;
+				grid-template-columns: 2fr 1fr 1fr;
+				gap: 3rem;
+				align-items: start;
+			}
+
+			.footer-tagline {
+				margin-top: 1rem;
+				font-size: clamp(1.75rem, 4vw, 2.75rem);
+				line-height: 1;
+			}
+
+			.footer-heading {
+				margin: 0 0 1.25rem;
+			}
+
+			.footer-list {
+				list-style: none;
+				padding: 0;
+				margin: 0;
+				display: flex;
+				flex-direction: column;
+				gap: 0.75rem;
+				font-size: 0.9rem;
+			}
+
+			.footer-note {
+				font-size: 0.75rem;
+				letter-spacing: 0.05em;
+				color: var(--color-muted);
+				line-height: 1.6;
+				margin-top: 0.5rem;
+			}
+
+			.footer-bottom {
+				margin-top: 4rem;
+			}
+
+			.footer-bottom-row {
+				display: flex;
+				justify-content: space-between;
+				gap: 1rem;
+				padding-top: 1.25rem;
+				flex-wrap: wrap;
+			}
+
+			@media (max-width: 900px) {
+				.footer-grid {
+					grid-template-columns: 1fr 1fr;
+					gap: 2.5rem;
+				}
+				.footer-brand {
+					grid-column: 1 / -1;
+				}
+			}
+
+			@media (max-width: 620px) {
+				.footer-grid {
+					grid-template-columns: 1fr;
+					gap: 2.25rem;
+				}
+				.rate-banner-inner {
+					gap: 0.6rem;
+				}
+				.site-footer {
+					padding: 3.5rem 0 1.5rem;
+					margin-top: 3.5rem;
+				}
+			}
+		</style>
 	</body>
 </html>
-
-<style>
-	.main-content {
-		padding-bottom: 3rem;
-		min-height: 60vh;
-	}
-
-	.site-footer {
-		padding-bottom: 2rem;
-	}
-
-	.footer-note {
-		margin: 0.5rem 0;
-		font-size: 0.75rem;
-		letter-spacing: 0.05em;
-		opacity: 0.75;
-	}
-</style>

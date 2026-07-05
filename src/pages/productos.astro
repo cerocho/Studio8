@@ -1,84 +1,125 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { company, products, productTypes } from '../data/products';
+import { getBcvRate } from '../lib/bcv';
 
 const initialQuery = Astro.url.searchParams.get('q') ?? '';
+const initialType = Astro.url.searchParams.get('type') ?? '';
+const bcv = await getBcvRate();
 ---
 
-<Layout pageTitle={`${company.name} — Productos`}>
-	<div class="page-header">
-		<h2 class="page-title">Lista de Precios</h2>
-		<p class="meta-text">Catálogo completo de productos</p>
-	</div>
+<Layout pageTitle={`${company.name} — Catálogo`}>
+	<!-- HERO / HEADER -->
+	<section class="catalog-hero container">
+		<div class="catalog-hero-top">
+			<span class="eyebrow">Catálogo — {products.length} referencias</span>
+			<span class="section-index">Studio8 / Paper Lab</span>
+		</div>
+		<h1 class="display catalog-title">
+			<span class="reveal-clip"><span>Lista de</span></span>
+			<span class="reveal-clip catalog-title-accent" style="--reveal-delay: 0.08s"><span>precios.</span></span>
+		</h1>
+		<p class="lead reveal" style="--reveal-delay: 0.2s">
+			Catálogo completo — precios al mayor en USD. Consulta disponibilidad directo por WhatsApp.
+		</p>
+	</section>
 
-	<div class="catalog-toolbar">
-		<div class="filters-row">
-			<div class="filter-group">
-				<label for="filter-type" class="filter-label">Tipo</label>
-				<select id="filter-type" class="select-field">
-					<option value="">Todos</option>
-					{productTypes.map((t) => (
-						<option value={t.value}>{t.label}</option>
-					))}
-				</select>
+	<!-- TOOLBAR -->
+	<section class="toolbar-wrap container">
+		<div class="toolbar reveal">
+			<div class="toolbar-left">
+				<button type="button" class="chip" data-type="" aria-pressed={initialType === ''}>
+					<span>Todos</span>
+					<span class="chip-count" data-count-all>—</span>
+				</button>
+				{productTypes.map((t) => (
+					<button type="button" class="chip" data-type={t.value} aria-pressed={initialType === t.value}>
+						<span>{t.label}</span>
+						<span class="chip-count" data-count-type={t.value}>—</span>
+					</button>
+				))}
 			</div>
 
-			<div class="filter-group">
-				<label for="filter-min" class="filter-label">Precio mín.</label>
-				<input type="number" id="filter-min" class="input-field price-input" placeholder="0" min="0" step="0.01" />
-			</div>
+			<div class="toolbar-right">
+				<div class="filter-group">
+					<label for="filter-min" class="filter-label">Mín. USD</label>
+					<input type="number" id="filter-min" class="mini-input" placeholder="0" min="0" step="0.01" />
+				</div>
+				<div class="filter-group">
+					<label for="filter-max" class="filter-label">Máx. USD</label>
+					<input type="number" id="filter-max" class="mini-input" placeholder="∞" min="0" step="0.01" />
+				</div>
+				<div class="filter-group">
+					<label for="sort-price" class="filter-label">Orden</label>
+					<select id="sort-price" class="select-field select-inline">
+						<option value="asc">Precio ↑</option>
+						<option value="desc">Precio ↓</option>
+						<option value="name">Nombre A–Z</option>
+					</select>
+				</div>
 
-			<div class="filter-group">
-				<label for="filter-max" class="filter-label">Precio máx.</label>
-				<input type="number" id="filter-max" class="input-field price-input" placeholder="∞" min="0" step="0.01" />
-			</div>
-
-			<div class="filter-group">
-				<label for="sort-price" class="filter-label">Ordenar</label>
-				<select id="sort-price" class="select-field">
-					<option value="asc">Precio: menor a mayor</option>
-					<option value="desc">Precio: mayor a menor</option>
-					<option value="name">Nombre A–Z</option>
-				</select>
+				<div class="view-toggle" role="group" aria-label="Vista">
+					<button type="button" class="view-btn active" data-view="list" aria-pressed="true" title="Vista lista">
+						<span aria-hidden="true">≡</span>
+					</button>
+					<button type="button" class="view-btn" data-view="grid" aria-pressed="false" title="Vista rejilla">
+						<span aria-hidden="true">⊞</span>
+					</button>
+				</div>
 			</div>
 		</div>
 
-		<div class="view-toggle" role="group" aria-label="Vista">
-			<button type="button" class="view-btn active" data-view="list" aria-pressed="true" title="Vista lista">
-				<span aria-hidden="true">≡</span> Lista
-			</button>
-			<button type="button" class="view-btn" data-view="grid" aria-pressed="false" title="Vista columnas">
-				<span aria-hidden="true">⊞</span> Columnas
-			</button>
+		<div class="toolbar-meta">
+			<p id="results-count" class="meta-text"></p>
+			<button type="button" class="reset-btn link-under" data-reset>Limpiar filtros</button>
 		</div>
-	</div>
+	</section>
 
-	<p id="results-count" class="results-count meta-text"></p>
+	<!-- LIST -->
+	<section class="catalog-body container">
+		<div id="product-list" class="products-list" data-view="list"></div>
+		<div id="product-grid" class="products-grid hidden" data-view="grid"></div>
 
-	<div id="product-list" class="products-list" data-view="list"></div>
-	<div id="product-grid" class="products-grid hidden" data-view="grid"></div>
-
-	<p id="no-results" class="no-results hidden">
-		<span class="bullet-line">No se encontraron productos con los filtros seleccionados.</span>
-	</p>
+		<div id="no-results" class="no-results hidden">
+			<p class="display-md">Sin resultados.</p>
+			<p class="meta-text">Prueba con otros filtros o limpia la búsqueda.</p>
+			<button type="button" class="btn" data-reset>Limpiar filtros <span class="btn-arrow">→</span></button>
+		</div>
+	</section>
 </Layout>
 
-<script define:vars={{ products, productTypes, initialQuery }}>
+<script define:vars={{ products, productTypes, initialQuery, initialType, initialRate: bcv.rate }}>
 	const listEl = document.getElementById('product-list');
 	const gridEl = document.getElementById('product-grid');
 	const noResultsEl = document.getElementById('no-results');
 	const countEl = document.getElementById('results-count');
-	const filterType = document.getElementById('filter-type');
 	const filterMin = document.getElementById('filter-min');
 	const filterMax = document.getElementById('filter-max');
 	const sortPrice = document.getElementById('sort-price');
+	const chips = document.querySelectorAll('.chip');
 	const viewBtns = document.querySelectorAll('.view-btn');
+	const resetBtns = document.querySelectorAll('[data-reset]');
 	const globalSearch = document.getElementById('global-search');
 
 	let currentView = 'list';
+	let currentType = initialType || '';
 
 	function formatPriceLocal(price) {
-		return `$ ${price.toFixed(2).replace('.', ',')}`;
+		return `$${price.toFixed(2).replace('.', ',')}`;
+	}
+
+	function currentRate() {
+		const attr = document.body.getAttribute('data-bcv-rate');
+		const r = attr ? parseFloat(attr) : initialRate;
+		return Number.isFinite(r) && r > 0 ? r : initialRate;
+	}
+
+	function formatVesLocal(usd) {
+		const r = currentRate();
+		return `Bs ${(usd * r).toLocaleString('es-VE', {
+			minimumFractionDigits: 2,
+			maximumFractionDigits: 2,
+		})}`;
 	}
 
 	function getTypeLabelLocal(type) {
@@ -89,9 +130,21 @@ const initialQuery = Astro.url.searchParams.get('q') ?? '';
 		return (globalSearch?.value ?? initialQuery ?? '').trim().toLowerCase();
 	}
 
+	function updateCounts() {
+		const all = document.querySelector('[data-count-all]');
+		if (all) all.textContent = String(products.length).padStart(2, '0');
+		productTypes.forEach((t) => {
+			const el = document.querySelector(`[data-count-type="${t.value}"]`);
+			if (el) {
+				const n = products.filter((p) => p.type === t.value).length;
+				el.textContent = String(n).padStart(2, '0');
+			}
+		});
+	}
+
 	function filterProducts() {
 		const query = getSearchQuery();
-		const type = filterType.value;
+		const type = currentType;
 		const min = filterMin.value ? parseFloat(filterMin.value) : null;
 		const max = filterMax.value ? parseFloat(filterMax.value) : null;
 		const sort = sortPrice.value;
@@ -113,25 +166,39 @@ const initialQuery = Astro.url.searchParams.get('q') ?? '';
 		return filtered;
 	}
 
-	function renderListItem(product) {
+	function renderListItem(product, i) {
+		const index = String(i + 1).padStart(3, '0');
 		return `
-			<article class="product-list-item">
-				<div class="leader-row">
-					<span class="list-bullet">&gt;</span>
-					<span class="leader-name">${product.name}</span>
-					<span class="leader-dots">${'.'.repeat(80)}</span>
-					<span class="leader-price">${formatPriceLocal(product.price)}</span>
-				</div>
+			<article class="row-item" style="--reveal-delay: ${Math.min(i * 0.02, 0.4)}s" data-usd="${product.price}">
+				<span class="row-index">${index}</span>
+				<span class="row-name">${product.name}</span>
+				<span class="row-type">${getTypeLabelLocal(product.type)}</span>
+				<span class="row-dots" aria-hidden="true"></span>
+				<span class="row-price">
+					<span class="row-price-usd">${formatPriceLocal(product.price)}</span>
+					<span class="row-price-ves" data-ves>${formatVesLocal(product.price)}</span>
+				</span>
+				<span class="row-arrow" aria-hidden="true">→</span>
 			</article>
 		`;
 	}
 
-	function renderGridItem(product) {
+	function renderGridItem(product, i) {
+		const index = String(i + 1).padStart(2, '0');
 		return `
-			<article class="product-card">
-				<span class="card-type meta-text">${getTypeLabelLocal(product.type)}</span>
-				<h3 class="card-name">${product.name}</h3>
-				<p class="card-price">${formatPriceLocal(product.price)}</p>
+			<article class="grid-card" style="--reveal-delay: ${Math.min(i * 0.03, 0.4)}s" data-usd="${product.price}">
+				<div class="grid-card-top">
+					<span class="grid-card-index">${index}</span>
+					<span class="grid-card-type">${getTypeLabelLocal(product.type)}</span>
+				</div>
+				<h3 class="grid-card-name">${product.name}</h3>
+				<div class="grid-card-bottom">
+					<span class="grid-card-price">
+						<span class="grid-card-price-usd">${formatPriceLocal(product.price)}</span>
+						<span class="grid-card-price-ves" data-ves>${formatVesLocal(product.price)}</span>
+					</span>
+					<span class="grid-card-arrow" aria-hidden="true">→</span>
+				</div>
 			</article>
 		`;
 	}
@@ -140,20 +207,26 @@ const initialQuery = Astro.url.searchParams.get('q') ?? '';
 		const filtered = filterProducts();
 		const count = filtered.length;
 
-		countEl.textContent = `${count} producto${count !== 1 ? 's' : ''}`;
+		countEl.textContent = `${String(count).padStart(2, '0')} ${count === 1 ? 'producto' : 'productos'} · vista ${currentView === 'list' ? 'lista' : 'rejilla'}`;
 
 		if (count === 0) {
 			listEl.innerHTML = '';
 			gridEl.innerHTML = '';
 			noResultsEl.classList.remove('hidden');
+			listEl.classList.add('hidden');
+			gridEl.classList.add('hidden');
 		} else {
 			noResultsEl.classList.add('hidden');
 			listEl.innerHTML = filtered.map(renderListItem).join('');
 			gridEl.innerHTML = filtered.map(renderGridItem).join('');
+			listEl.classList.toggle('hidden', currentView !== 'list');
+			gridEl.classList.toggle('hidden', currentView !== 'grid');
+			requestAnimationFrame(() => {
+				document
+					.querySelectorAll('.row-item, .grid-card')
+					.forEach((el) => el.classList.add('is-in'));
+			});
 		}
-
-		listEl.classList.toggle('hidden', currentView !== 'list');
-		gridEl.classList.toggle('hidden', currentView !== 'grid');
 	}
 
 	function setView(view) {
@@ -166,96 +239,202 @@ const initialQuery = Astro.url.searchParams.get('q') ?? '';
 		render();
 	}
 
-	filterType.addEventListener('change', render);
+	function setType(type) {
+		currentType = type;
+		chips.forEach((chip) => {
+			const isActive = (chip.dataset.type || '') === type;
+			chip.classList.toggle('active', isActive);
+			chip.setAttribute('aria-pressed', String(isActive));
+		});
+		render();
+	}
+
 	filterMin.addEventListener('input', render);
 	filterMax.addEventListener('input', render);
 	sortPrice.addEventListener('change', render);
-
 	globalSearch?.addEventListener('input', render);
 
 	viewBtns.forEach((btn) => {
 		btn.addEventListener('click', () => setView(btn.dataset.view));
 	});
+	chips.forEach((chip) => {
+		chip.addEventListener('click', () => setType(chip.dataset.type || ''));
+	});
+	resetBtns.forEach((b) =>
+		b.addEventListener('click', () => {
+			filterMin.value = '';
+			filterMax.value = '';
+			sortPrice.value = 'asc';
+			if (globalSearch) globalSearch.value = '';
+			setType('');
+		}),
+	);
 
-	if (globalSearch && initialQuery) {
-		globalSearch.value = initialQuery;
-	}
+	if (globalSearch && initialQuery) globalSearch.value = initialQuery;
 
-	render();
+	updateCounts();
+	setType(currentType);
 </script>
 
 <style>
-	.page-header {
-		margin-bottom: 1.5rem;
-	}
-
-	.page-title {
-		font-size: 0.85rem;
-		font-weight: normal;
-		letter-spacing: 0.35em;
-		text-transform: uppercase;
-		text-align: center;
-		margin: 0 0 0.5rem;
-	}
-
-	.catalog-toolbar {
+	/* ---------- Hero ---------- */
+	.catalog-hero {
+		padding-top: 5vh;
+		padding-bottom: 3rem;
 		display: flex;
-		flex-wrap: wrap;
+		flex-direction: column;
+		gap: 2rem;
+	}
+
+	.catalog-hero-top {
+		display: flex;
 		justify-content: space-between;
-		align-items: flex-end;
+		align-items: center;
 		gap: 1rem;
-		margin-bottom: 1rem;
-		padding: 1rem;
-		background: var(--color-accent);
+		flex-wrap: wrap;
 	}
 
-	.filters-row {
+	.catalog-title {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15em;
+	}
+
+	.catalog-title-accent {
+		font-style: italic;
+	}
+
+	/* ---------- Toolbar ---------- */
+	.toolbar-wrap {
+		padding-bottom: 2rem;
+	}
+
+	.toolbar {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 2rem;
+		padding: 1.5rem 0;
+		border-top: 1px solid var(--color-border);
+		border-bottom: 1px solid var(--color-hairline);
+		align-items: center;
+	}
+
+	.toolbar-left {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.75rem;
-		flex: 1;
+		gap: 0.4rem;
+	}
+
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.55rem 0.95rem;
+		border: 1px solid var(--color-hairline);
+		background: transparent;
+		font-size: 0.72rem;
+		letter-spacing: 0.22em;
+		text-transform: uppercase;
+		cursor: pointer;
+		color: var(--color-muted);
+		transition:
+			background 0.35s var(--ease-out-expo),
+			color 0.35s var(--ease-out-expo),
+			border-color 0.35s var(--ease-out-expo);
+		border-radius: 999px;
+	}
+
+	.chip:hover {
+		border-color: var(--color-border);
+		color: var(--color-text);
+	}
+
+	.chip.active {
+		background: var(--color-text);
+		color: var(--color-bg);
+		border-color: var(--color-text);
+	}
+
+	.chip-count {
+		font-size: 0.62rem;
+		opacity: 0.7;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.toolbar-right {
+		display: flex;
+		gap: 1rem;
+		align-items: flex-end;
+		flex-wrap: wrap;
 	}
 
 	.filter-group {
 		display: flex;
 		flex-direction: column;
-		gap: 0.25rem;
-		min-width: 120px;
+		gap: 0.35rem;
 	}
 
 	.filter-label {
-		font-size: 0.65rem;
-		letter-spacing: 0.15em;
+		font-size: 0.6rem;
+		letter-spacing: 0.28em;
 		text-transform: uppercase;
-		opacity: 0.7;
+		color: var(--color-muted);
 	}
 
-	.price-input {
-		width: 100px;
+	.mini-input {
+		width: 80px;
+		padding: 0.55rem 0.6rem;
+		border: none;
+		border-bottom: 1px solid var(--color-hairline);
+		background: transparent;
+		font-family: var(--font-main);
+		font-size: 0.9rem;
+		color: var(--color-text);
+		transition: border-color 0.35s var(--ease-out-expo);
+	}
+
+	.mini-input:focus {
+		outline: none;
+		border-bottom-color: var(--color-text);
+	}
+
+	.mini-input::placeholder {
+		color: var(--color-muted);
+	}
+
+	.select-inline {
+		padding: 0.5rem 2.25rem 0.5rem 0.6rem;
+		border: none;
+		border-bottom: 1px solid var(--color-hairline);
+		background-color: transparent;
+		font-size: 0.75rem;
+	}
+
+	.select-inline:focus {
+		border-bottom-color: var(--color-text);
 	}
 
 	.view-toggle {
 		display: flex;
-		gap: 0;
-		border: 1px solid var(--color-border);
+		border: 1px solid var(--color-hairline);
 	}
 
 	.view-btn {
-		padding: 0.55rem 0.85rem;
+		width: 40px;
+		height: 40px;
 		border: none;
-		background: var(--color-bg);
-		font-size: 0.7rem;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
+		background: transparent;
 		cursor: pointer;
+		font-size: 1rem;
 		display: flex;
 		align-items: center;
-		gap: 0.35rem;
-		transition: background 0.2s;
+		justify-content: center;
+		color: var(--color-muted);
+		transition: background 0.35s var(--ease-out-expo), color 0.35s var(--ease-out-expo);
 	}
 
 	.view-btn + .view-btn {
-		border-left: 1px solid var(--color-border);
+		border-left: 1px solid var(--color-hairline);
 	}
 
 	.view-btn.active {
@@ -264,129 +443,339 @@ const initialQuery = Astro.url.searchParams.get('q') ?? '';
 	}
 
 	.view-btn:hover:not(.active) {
-		background: var(--color-accent);
+		color: var(--color-text);
 	}
 
-	.results-count {
-		margin: 0 0 1rem;
+	.toolbar-meta {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 1rem;
+		padding-top: 1.25rem;
+		flex-wrap: wrap;
+	}
+
+	.reset-btn {
+		background: transparent;
+		border: none;
+		color: var(--color-muted);
+		font-family: var(--font-main);
+		font-size: 0.7rem;
+		letter-spacing: 0.28em;
+		text-transform: uppercase;
+		cursor: pointer;
+	}
+
+	.reset-btn:hover {
+		color: var(--color-text);
+	}
+
+	/* ---------- Catalog body ---------- */
+	.catalog-body {
+		padding-bottom: 5rem;
 	}
 
 	.products-list {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
 	}
 
-	:global(.product-list-item) {
-		padding: 0.15rem 0;
+	:global(.row-item) {
+		position: relative;
+		display: grid;
+		grid-template-columns: 60px 1.6fr 100px 1fr auto 24px;
+		align-items: center;
+		gap: 1rem;
+		padding: 1.25rem 0;
+		border-bottom: 1px solid var(--color-hairline);
+		opacity: 0;
+		transform: translateY(12px);
+		transition:
+			opacity 0.7s var(--ease-out-expo),
+			transform 0.7s var(--ease-out-expo),
+			padding 0.5s var(--ease-out-expo),
+			background 0.5s var(--ease-out-expo);
+		transition-delay: var(--reveal-delay, 0s);
+		cursor: default;
 	}
 
-	:global(.product-list-item .leader-row) {
-		display: flex;
-		align-items: baseline;
-		width: 100%;
-		gap: 0.35rem;
-		font-size: 0.88rem;
+	:global(.row-item.is-in) {
+		opacity: 1;
+		transform: translateY(0);
 	}
 
-	:global(.list-bullet) {
-		flex-shrink: 0;
+	:global(.row-item:hover) {
+		padding-left: 1rem;
+		padding-right: 1rem;
 	}
 
-	:global(.leader-name) {
-		flex-shrink: 0;
-		max-width: 55%;
-	}
-
-	:global(.leader-dots) {
-		flex: 1;
-		overflow: hidden;
-		white-space: nowrap;
-		letter-spacing: 0.12em;
-		opacity: 0.3;
+	:global(.row-index) {
 		font-size: 0.7rem;
-		min-width: 0.5rem;
+		letter-spacing: 0.28em;
+		color: var(--color-muted);
+		font-variant-numeric: tabular-nums;
 	}
 
-	:global(.leader-price) {
-		flex-shrink: 0;
+	:global(.row-name) {
+		font-size: 1.05rem;
+		line-height: 1.3;
+		letter-spacing: -0.005em;
+		transition: transform 0.5s var(--ease-out-expo);
 	}
 
+	:global(.row-item:hover .row-name) {
+		transform: translateX(6px);
+	}
+
+	:global(.row-type) {
+		font-size: 0.68rem;
+		letter-spacing: 0.24em;
+		text-transform: uppercase;
+		color: var(--color-muted);
+	}
+
+	:global(.row-dots) {
+		border-top: 1px dashed var(--color-hairline);
+		height: 1px;
+		align-self: center;
+		min-width: 20px;
+	}
+
+	:global(.row-price) {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0.15rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.row-price-usd) {
+		font-size: 1.1rem;
+		letter-spacing: -0.005em;
+	}
+
+	:global(.row-price-ves) {
+		font-size: 0.68rem;
+		letter-spacing: 0.08em;
+		color: var(--color-muted);
+	}
+
+	:global(.row-arrow) {
+		font-size: 1rem;
+		color: var(--color-muted);
+		transition: transform 0.5s var(--ease-out-expo), color 0.4s var(--ease-out-expo);
+		text-align: right;
+	}
+
+	:global(.row-item:hover .row-arrow) {
+		transform: translateX(6px);
+		color: var(--color-text);
+	}
+
+	/* Grid view */
 	.products-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
 		gap: 1rem;
 	}
 
-	:global(.product-card) {
-		border: 1px solid var(--color-border);
-		padding: 1.25rem 1rem;
+	:global(.grid-card) {
+		border: 1px solid var(--color-hairline);
+		padding: 1.5rem;
 		background: var(--color-bg);
 		display: flex;
 		flex-direction: column;
-		gap: 0.5rem;
-		transition: background 0.2s;
+		gap: 1.5rem;
+		min-height: 220px;
+		opacity: 0;
+		transform: translateY(16px);
+		transition:
+			opacity 0.7s var(--ease-out-expo),
+			transform 0.7s var(--ease-out-expo),
+			background 0.5s var(--ease-out-expo),
+			border-color 0.4s var(--ease-out-expo);
+		transition-delay: var(--reveal-delay, 0s);
 	}
 
-	:global(.product-card:hover) {
+	:global(.grid-card.is-in) {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	:global(.grid-card:hover) {
 		background: var(--color-accent);
+		border-color: var(--color-border);
 	}
 
-	:global(.card-type) {
+	:global(.grid-card-top) {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+	}
+
+	:global(.grid-card-index) {
+		font-size: 0.7rem;
+		letter-spacing: 0.28em;
+		color: var(--color-muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.grid-card-type) {
+		font-size: 0.62rem;
+		letter-spacing: 0.24em;
 		text-transform: uppercase;
-		font-size: 0.6rem;
-		letter-spacing: 0.15em;
+		color: var(--color-muted);
 	}
 
-	:global(.card-name) {
+	:global(.grid-card-name) {
 		margin: 0;
-		font-size: 0.85rem;
+		font-size: 1.05rem;
+		line-height: 1.3;
 		font-weight: normal;
-		line-height: 1.4;
 		flex: 1;
 	}
 
-	:global(.card-price) {
-		margin: 0;
-		font-size: 0.95rem;
-		letter-spacing: 0.05em;
+	:global(.grid-card-bottom) {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		padding-top: 1rem;
+		border-top: 1px solid var(--color-hairline);
+	}
+
+	:global(.grid-card-price) {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.grid-card-price-usd) {
+		font-size: 1.1rem;
+	}
+
+	:global(.grid-card-price-ves) {
+		font-size: 0.68rem;
+		letter-spacing: 0.08em;
+		color: var(--color-muted);
+	}
+
+	:global(.grid-card-arrow) {
+		transition: transform 0.5s var(--ease-out-expo);
+	}
+
+	:global(.grid-card:hover .grid-card-arrow) {
+		transform: translateX(6px);
+	}
+
+	/* No results */
+	.no-results {
+		text-align: center;
+		padding: 5rem 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 1rem;
 	}
 
 	.hidden {
 		display: none !important;
 	}
 
-	.no-results {
-		padding: 2rem 0;
-		text-align: center;
-		opacity: 0.7;
-	}
-
-	@media (max-width: 600px) {
-		.catalog-toolbar {
-			flex-direction: column;
-			align-items: stretch;
+	/* ---------- Responsive ---------- */
+	@media (max-width: 900px) {
+		.toolbar {
+			grid-template-columns: 1fr;
+			gap: 1.5rem;
 		}
 
-		.filters-row {
-			flex-direction: column;
+		:global(.row-item) {
+			grid-template-columns: 40px 1fr auto 20px;
+			gap: 0.75rem;
+			padding: 1rem 0;
+		}
+
+		:global(.row-type),
+		:global(.row-dots) {
+			display: none;
+		}
+
+		:global(.row-name) {
+			font-size: 0.95rem;
+		}
+	}
+
+	@media (max-width: 620px) {
+		.catalog-hero {
+			padding-top: 2vh;
+			gap: 1.5rem;
+		}
+
+		.toolbar-wrap {
+			padding-bottom: 1.25rem;
+		}
+
+		.toolbar-right {
+			gap: 0.75rem;
+			flex-direction: row;
+			flex-wrap: wrap;
+			align-items: flex-end;
 		}
 
 		.filter-group {
-			width: 100%;
+			flex: 1 1 auto;
+			min-width: 0;
 		}
 
-		.price-input {
+		.mini-input {
 			width: 100%;
+			min-width: 60px;
 		}
 
 		.view-toggle {
-			align-self: flex-start;
+			flex-shrink: 0;
 		}
 
-		:global(.leader-name) {
-			max-width: 45%;
-			font-size: 0.8rem;
+		.chip {
+			padding: 0.5rem 0.8rem;
+			font-size: 0.65rem;
+			letter-spacing: 0.18em;
+		}
+
+		:global(.row-arrow) {
+			display: none;
+		}
+
+		:global(.row-item) {
+			grid-template-columns: 32px 1fr auto;
+			padding: 1rem 0;
+		}
+
+		:global(.row-price-usd) {
+			font-size: 1rem;
+		}
+
+		:global(.row-price-ves),
+		:global(.grid-card-price-ves),
+		.feature-card-ves {
+			font-size: 0.62rem;
+			letter-spacing: 0.05em;
+		}
+	}
+
+	@media (max-width: 400px) {
+		.toolbar-left {
+			gap: 0.3rem;
+		}
+		.chip {
+			padding: 0.45rem 0.65rem;
+			font-size: 0.6rem;
+		}
+		:global(.row-name) {
+			font-size: 0.9rem;
+		}
+		:global(.grid-card-name) {
+			font-size: 0.95rem;
 		}
 	}
 </style>

@@ -59,7 +59,14 @@ export const company = {
 };
 
 export function formatPrice(price: number): string {
-	return `$ ${price.toFixed(2).replace('.', ',')}`;
+	return `$${price.toFixed(2).replace('.', ',')}`;
+}
+
+export function formatPriceVes(usd: number, rate: number): string {
+	return `Bs ${(usd * rate).toLocaleString('es-VE', {
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 2,
+	})}`;
 }
 
 export function getTypeLabel(type: ProductType): string {

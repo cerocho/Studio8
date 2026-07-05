@@ -1,116 +1,592 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { company } from '../data/products';
+import { company, products, productTypes, formatPrice, formatPriceVes } from '../data/products';
+import { getBcvRate } from '../lib/bcv';
+
+const bcv = await getBcvRate();
+const featured = products.slice(0, 4);
+
+const stats = [
+	{ value: '20+', label: 'Referencias en stock' },
+	{ value: '06', label: 'Categorías de insumos' },
+	{ value: '2025', label: 'Establecido' },
+	{ value: 'USD', label: 'Precios al mayor' },
+];
+
+const categories = [
+	{ value: 'papel', label: 'Papel', tag: '01' },
+	{ value: 'sublimacion', label: 'Sublimación', tag: '02' },
+	{ value: 'dtf', label: 'DTF', tag: '03' },
+	{ value: 'bobina', label: 'Bobinas', tag: '04' },
+	{ value: 'tinta', label: 'Tintas', tag: '05' },
+	{ value: 'otros', label: 'Otros insumos', tag: '06' },
+];
 ---
 
-<Layout pageTitle={`${company.name} — Inicio`}>
-	<section class="hero">
-		<p class="meta-text doc-ref">Ref: {company.tagline} / Est. {company.established}</p>
-		<h2 class="hero-title">Papelería e insumos<br />de impresión premium</h2>
-		<hr class="divider" />
+<Layout pageTitle={`${company.name} — Paper Lab`}>
+	<!-- HERO -->
+	<section class="hero container">
+		<div class="hero-topline">
+			<span class="eyebrow">Paper Lab — Est. 2025</span>
+			<span class="section-index">01 / Índice</span>
+		</div>
+
+		<h1 class="display hero-title">
+			<span class="reveal-clip"><span>Papelería &amp;</span></span>
+			<span class="reveal-clip" style="--reveal-delay: 0.08s"><span>insumos de</span></span>
+			<span class="reveal-clip hero-title-accent" style="--reveal-delay: 0.16s"><span>impresión.</span></span>
+		</h1>
+
+		<div class="hero-meta">
+			<p class="lead reveal" style="--reveal-delay: 0.35s">
+				{company.description}
+			</p>
+
+			<div class="hero-cta reveal" style="--reveal-delay: 0.5s">
+				<a href="/productos" class="btn">
+					Ver catálogo
+					<span class="btn-arrow" aria-hidden="true">→</span>
+				</a>
+				<a
+					href={`https://wa.me/${company.whatsapp}?text=${encodeURIComponent(company.whatsappMessage)}`}
+					target="_blank"
+					rel="noopener noreferrer"
+					class="btn btn-whatsapp"
+				>
+					Cotizar por WhatsApp
+					<span class="btn-arrow" aria-hidden="true">↗</span>
+				</a>
+			</div>
+		</div>
 	</section>
 
-	<section class="about">
-		<p class="about-label meta-text">Sobre nosotros</p>
-		<p class="about-text">{company.description}</p>
-
-		<ul class="features">
-			<li class="bullet-line">Papeles fotográficos, adhesivos y sublimación</li>
-			<li class="bullet-line">Bobinas y materiales DTF</li>
-			<li class="bullet-line">Tintas y accesorios para impresión</li>
-			<li class="bullet-line">Precios en USD — productos de alta calidad</li>
-		</ul>
+	<!-- STATS ROW -->
+	<section class="stats container">
+		<div class="stats-grid">
+			{stats.map((s, i) => (
+				<div class="stat reveal" style={`--reveal-delay: ${i * 0.08}s`}>
+					<p class="stat-value">{s.value}</p>
+					<p class="meta-text stat-label">{s.label}</p>
+				</div>
+			))}
+		</div>
 	</section>
 
-	<section class="cta">
-		<h3 class="section-title">Contáctanos</h3>
-		<div class="cta-buttons">
-			<a
-				href={company.mercadolibre}
-				target="_blank"
-				rel="noopener noreferrer"
-				class="btn btn-accent"
-			>
-				Ver en MercadoLibre
-			</a>
-			<a
-				href={`https://wa.me/${company.whatsapp}?text=${encodeURIComponent(company.whatsappMessage)}`}
-				target="_blank"
-				rel="noopener noreferrer"
-				class="btn btn-whatsapp"
-			>
-				WhatsApp
+	<!-- CATEGORIES -->
+	<section class="categories container">
+		<div class="section-header reveal">
+			<span class="section-index">02 / Categorías</span>
+			<h2 class="display-md">
+				Materiales<br />para cada oficio.
+			</h2>
+		</div>
+
+		<div class="category-list">
+			{categories.map((cat, i) => (
+				<a
+					href={`/productos?type=${cat.value}`}
+					class="category-row reveal"
+					style={`--reveal-delay: ${0.05 + i * 0.05}s`}
+					data-cat={cat.value}
+				>
+					<span class="category-tag">{cat.tag}</span>
+					<span class="category-name">{cat.label}</span>
+					<span class="category-cta">
+						<span class="link-under">Explorar</span>
+						<span class="category-arrow" aria-hidden="true">→</span>
+					</span>
+				</a>
+			))}
+		</div>
+	</section>
+
+	<!-- FEATURED PRODUCTS -->
+	<section class="featured container">
+		<div class="section-header reveal">
+			<span class="section-index">03 / Selección</span>
+			<h2 class="display-md">Piezas destacadas.</h2>
+			<p class="meta-text featured-note">Extracto del catálogo — precios al mayor en USD.</p>
+		</div>
+
+		<div class="featured-grid">
+			{featured.map((p, i) => (
+				<article class="feature-card reveal" style={`--reveal-delay: ${i * 0.08}s`}>
+					<div class="feature-card-top">
+						<span class="feature-card-index">{String(i + 1).padStart(2, '0')}</span>
+						<span class="meta-text">
+							{productTypes.find((t) => t.value === p.type)?.label ?? p.type}
+						</span>
+					</div>
+					<h3 class="feature-card-name">{p.name}</h3>
+					<div class="feature-card-bottom">
+						<span class="feature-card-price" data-usd={p.price}>
+							{formatPrice(p.price)}
+							<span class="feature-card-ves" data-ves>{formatPriceVes(p.price, bcv.rate)}</span>
+						</span>
+						<a href="/productos" class="feature-card-link link-under">
+							Ver más <span aria-hidden="true">→</span>
+						</a>
+					</div>
+				</article>
+			))}
+		</div>
+
+		<div class="featured-cta reveal">
+			<a href="/productos" class="btn">
+				Ver los 20 productos
+				<span class="btn-arrow" aria-hidden="true">→</span>
 			</a>
 		</div>
-		<p class="meta-text cta-note">Consulta disponibilidad y precios al mayor directamente por WhatsApp.</p>
 	</section>
 
-	<section class="quick-link">
-		<a href="/productos" class="btn">Ver catálogo completo</a>
+	<!-- MANIFESTO / ABOUT -->
+	<section class="manifesto container">
+		<div class="section-header reveal">
+			<span class="section-index">04 / Manifiesto</span>
+		</div>
+		<div class="manifesto-body">
+			<p class="display-md manifesto-quote reveal">
+				<span class="quote-mark" aria-hidden="true">“</span>Papel, tinta y detalle. Trabajamos con materiales confiables para que cada impresión sostenga la promesa del diseño.
+			</p>
+			<p class="meta-text reveal manifesto-signature">— Studio8, {company.established}</p>
+		</div>
+	</section>
+
+	<!-- CONTACT -->
+	<section class="contact container">
+		<div class="section-header reveal">
+			<span class="section-index">05 / Contacto</span>
+			<h2 class="display-md">¿Empezamos<br />un pedido?</h2>
+		</div>
+
+		<div class="contact-grid">
+			<div class="contact-col reveal">
+				<p class="meta-text contact-heading">WhatsApp</p>
+				<a
+					href={`https://wa.me/${company.whatsapp}?text=${encodeURIComponent(company.whatsappMessage)}`}
+					target="_blank"
+					rel="noopener noreferrer"
+					class="contact-value link-under"
+				>+{company.whatsapp}</a>
+			</div>
+
+			<div class="contact-col reveal" style="--reveal-delay: 0.08s">
+				<p class="meta-text contact-heading">MercadoLibre</p>
+				<a
+					href={company.mercadolibre}
+					target="_blank"
+					rel="noopener noreferrer"
+					class="contact-value link-under"
+				>Ver tienda oficial ↗</a>
+			</div>
+
+			<div class="contact-col reveal" style="--reveal-delay: 0.16s">
+				<p class="meta-text contact-heading">Consulta</p>
+				<p class="contact-value">Precios al mayor y disponibilidad por WhatsApp.</p>
+			</div>
+		</div>
 	</section>
 </Layout>
 
 <style>
+	/* HERO */
 	.hero {
-		margin-bottom: 2.5rem;
+		padding-top: 6vh;
+		padding-bottom: 8vh;
+		display: flex;
+		flex-direction: column;
+		gap: 3rem;
 	}
 
-	.doc-ref {
-		margin: 0 0 1rem;
+	.hero-topline {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 1rem;
+		flex-wrap: wrap;
 	}
 
 	.hero-title {
-		font-size: 1.5rem;
-		font-weight: normal;
-		letter-spacing: 0.08em;
-		line-height: 1.4;
-		margin: 0;
-	}
-
-	.about {
-		margin-bottom: 2.5rem;
-	}
-
-	.about-label {
-		margin: 0 0 0.75rem;
-		text-transform: uppercase;
-	}
-
-	.about-text {
-		margin: 0 0 1.5rem;
-		font-size: 0.95rem;
-		line-height: 1.7;
-		max-width: 540px;
-	}
-
-	.features {
-		list-style: none;
-		padding: 0;
-		margin: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 0.5rem;
+		gap: 0.15em;
 	}
 
-	.cta {
-		margin-bottom: 2.5rem;
+	.hero-title-accent {
+		font-style: italic;
 	}
 
-	.cta-buttons {
+	.hero-meta {
+		display: grid;
+		grid-template-columns: 1.2fr 1fr;
+		align-items: end;
+		gap: 3rem;
+		padding-top: 2rem;
+		border-top: 1px solid var(--color-hairline);
+	}
+
+	.hero-cta {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 1rem;
-		justify-content: center;
-		margin-bottom: 1rem;
+		justify-content: flex-end;
 	}
 
-	.cta-note {
-		text-align: center;
+	/* STATS */
+	.stats {
+		padding: 3rem 0 5rem;
+	}
+
+	.stats-grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 2rem;
+		border-top: 1px solid var(--color-hairline);
+		border-bottom: 1px solid var(--color-hairline);
+		padding: 2.25rem 0;
+	}
+
+	.stat {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+	}
+
+	.stat-value {
+		font-size: clamp(2rem, 4vw, 3.25rem);
+		line-height: 1;
+		letter-spacing: -0.02em;
+		margin: 0;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.stat-label {
 		margin: 0;
 	}
 
-	.quick-link {
-		text-align: center;
+	/* SECTION HEADERS */
+	.section-header {
+		display: flex;
+		flex-direction: column;
+		gap: 1.25rem;
+		margin-bottom: 3rem;
+	}
+
+	.featured-note {
+		margin-top: -0.5rem;
+	}
+
+	/* CATEGORIES */
+	.categories {
+		padding: 5rem 0;
+	}
+
+	.category-list {
+		border-top: 1px solid var(--color-border);
+	}
+
+	.category-row {
+		display: grid;
+		grid-template-columns: 60px 1fr auto;
+		gap: 2rem;
+		align-items: center;
+		padding: 1.75rem 0;
+		border-bottom: 1px solid var(--color-hairline);
+		transition: padding 0.5s var(--ease-out-expo), color 0.4s var(--ease-out-expo);
+	}
+
+	.category-row:hover {
+		padding-left: 1.25rem;
+		padding-right: 1.25rem;
+	}
+
+	.category-tag {
+		font-size: 0.72rem;
+		letter-spacing: 0.28em;
+		color: var(--color-muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.category-name {
+		font-size: clamp(1.5rem, 3vw, 2.5rem);
+		line-height: 1;
+		letter-spacing: -0.01em;
+		transition: transform 0.5s var(--ease-out-expo);
+	}
+
+	.category-row:hover .category-name {
+		transform: translateX(6px);
+	}
+
+	.category-cta {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.9rem;
+		font-size: 0.72rem;
+		letter-spacing: 0.28em;
+		text-transform: uppercase;
+		color: var(--color-muted);
+	}
+
+	.category-arrow {
+		display: inline-block;
+		transition: transform 0.5s var(--ease-out-expo);
+	}
+
+	.category-row:hover .category-arrow {
+		transform: translateX(8px);
+		color: var(--color-text);
+	}
+
+	/* FEATURED */
+	.featured {
+		padding: 5rem 0;
+	}
+
+	.featured-grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 1rem;
+	}
+
+	.feature-card {
+		border: 1px solid var(--color-hairline);
+		padding: 1.5rem;
+		display: flex;
+		flex-direction: column;
+		gap: 1.5rem;
+		min-height: 240px;
+		background: var(--color-bg);
+		transition: background 0.5s var(--ease-out-expo), border-color 0.4s var(--ease-out-expo),
+			transform 0.5s var(--ease-out-expo);
+	}
+
+	.feature-card:hover {
+		background: var(--color-accent);
+		border-color: var(--color-border);
+		transform: translateY(-4px);
+	}
+
+	.feature-card-top {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+	}
+
+	.feature-card-index {
+		font-size: 0.72rem;
+		letter-spacing: 0.28em;
+		color: var(--color-muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.feature-card-name {
+		margin: 0;
+		font-size: 1.1rem;
+		line-height: 1.3;
+		letter-spacing: -0.005em;
+		font-weight: normal;
+		flex: 1;
+	}
+
+	.feature-card-bottom {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 1rem;
 		padding-top: 1rem;
+		border-top: 1px solid var(--color-hairline);
+	}
+
+	.feature-card-price {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		font-size: 1.1rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.feature-card-ves {
+		font-size: 0.68rem;
+		letter-spacing: 0.08em;
+		color: var(--color-muted);
+	}
+
+	.feature-card-link {
+		font-size: 0.7rem;
+		letter-spacing: 0.28em;
+		text-transform: uppercase;
+	}
+
+	.featured-cta {
+		margin-top: 3rem;
+		display: flex;
+		justify-content: center;
+	}
+
+	/* MANIFESTO */
+	.manifesto {
+		padding: 6rem 0;
+	}
+
+	.manifesto-body {
+		max-width: 900px;
+	}
+
+	.manifesto-quote {
+		font-size: clamp(1.75rem, 4vw, 3rem);
+		line-height: 1.15;
+		letter-spacing: -0.01em;
+	}
+
+	.quote-mark {
+		font-size: 1.4em;
+		line-height: 0;
+		margin-right: 0.1em;
+		color: var(--color-muted);
+	}
+
+	.manifesto-signature {
+		margin-top: 2rem;
+	}
+
+	/* CONTACT */
+	.contact {
+		padding: 5rem 0 3rem;
+	}
+
+	.contact-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 2.5rem;
+		padding-top: 2rem;
+		border-top: 1px solid var(--color-hairline);
+	}
+
+	.contact-col {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+	}
+
+	.contact-heading {
+		margin: 0;
+	}
+
+	.contact-value {
+		font-size: 1.25rem;
+		line-height: 1.3;
+		letter-spacing: -0.005em;
+		display: inline-block;
+	}
+
+	/* RESPONSIVE */
+	@media (max-width: 900px) {
+		.hero-meta {
+			grid-template-columns: 1fr;
+			gap: 2rem;
+		}
+
+		.hero-cta {
+			justify-content: flex-start;
+		}
+
+		.stats-grid {
+			grid-template-columns: repeat(2, 1fr);
+			gap: 1.5rem;
+		}
+
+		.featured-grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+
+		.contact-grid {
+			grid-template-columns: 1fr;
+			gap: 2rem;
+		}
+	}
+
+	@media (max-width: 620px) {
+		.hero {
+			padding-top: 3vh;
+			padding-bottom: 4vh;
+			gap: 2rem;
+		}
+
+		.hero-meta {
+			padding-top: 1.5rem;
+			gap: 1.5rem;
+		}
+
+		.stats {
+			padding: 2rem 0 3rem;
+		}
+
+		.stats-grid {
+			padding: 1.5rem 0;
+			gap: 1.25rem;
+		}
+
+		.categories,
+		.featured,
+		.contact {
+			padding: 3rem 0;
+		}
+
+		.manifesto {
+			padding: 3.5rem 0;
+		}
+
+		.section-header {
+			margin-bottom: 2rem;
+			gap: 1rem;
+		}
+
+		.category-row {
+			grid-template-columns: auto 1fr;
+			gap: 1.25rem;
+			padding: 1.4rem 0;
+		}
+
+		.category-cta {
+			grid-column: 1 / -1;
+			justify-content: flex-end;
+			font-size: 0.62rem;
+			gap: 0.6rem;
+		}
+
+		.category-row:hover {
+			padding-left: 0.5rem;
+			padding-right: 0.5rem;
+		}
+
+		.featured-grid {
+			grid-template-columns: 1fr;
+		}
+
+		.feature-card {
+			min-height: 180px;
+		}
+
+		.hero-cta {
+			flex-direction: column;
+			width: 100%;
+		}
+
+		.hero-cta .btn {
+			width: 100%;
+		}
+	}
+
+	@media (max-width: 400px) {
+		.stats-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+		.stat-value {
+			font-size: 1.6rem;
+		}
+		.hero-topline {
+			font-size: 0.65rem;
+		}
 	}
 </style>
