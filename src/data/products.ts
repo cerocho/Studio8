@@ -49,9 +49,9 @@ export const company = {
 	name: 'STUDIO8',
 	tagline: 'Paper Lab',
 	established: '2025',
-	whatsapp: '584121234567',
-	whatsappMessage: 'Hola, me interesa conocer sus productos de papelería.',
-	mercadolibre: 'https://www.mercadolibre.com.ve/',
+	whatsapp: '584142953962',
+	whatsappMessage: 'Hola, me interesa conocer sus productos.',
+	mercadolibre: 'https://www.mercadolibre.com.ve/pagina/studio8',
 	description:
 		'Studio8 es un laboratorio de papel especializado en productos de alta calidad para impresión, sublimación y DTF. Trabajamos con marcas reconocidas como Jojo para ofrecer materiales confiables a precios competitivos.',
 	note: 'Todos los precios están expresados en moneda dólar (USD). Productos de alta calidad.',
